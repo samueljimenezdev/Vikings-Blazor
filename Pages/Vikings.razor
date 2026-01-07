@@ -1,0 +1,180 @@
+@page "/vikings"
+@using VikingsValhalla.Client.Models
+@using VikingsValhalla.Client.Services
+@using VikingsValhalla.Client.Components
+@inject IVikingService VikingService
+@inject IJSRuntime JSRuntime
+
+<PageTitle>Vikings Valhalla</PageTitle>
+
+<h1>⚔️ Gestión de Vikingos del Valhalla</h1>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger" role="alert">
+        <strong>Error:</strong> @errorMessage
+        <button type="button" class="btn-close" @onclick="ClearError"></button>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(successMessage))
+{
+    <div class="alert alert-success" role="alert">
+        <strong>✓</strong> @successMessage
+        <button type="button" class="btn-close" @onclick="ClearSuccess"></button>
+    </div>
+}
+
+@if (!(isNew || currentViking.Id != 0))
+{
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3>Lista de Vikingos</h3>
+        <button class="btn btn-success" @onclick="CreateNew">
+            <i class="bi bi-plus-circle"></i> Nuevo Vikingo
+        </button>
+    </div>
+    <VikingsList Vikings="vikings" isLoading="isLoading" OnEdit="EditViking" OnDelete="DeleteViking" />
+}
+else
+{
+    <VikingForm CurrentViking="currentViking" IsNew="isNew" IsSaving="isSaving" OnSave="SaveViking" OnCancel="CancelEdit" />
+}
+
+@code {
+    private List<Viking> vikings = new();
+    private Viking currentViking = new();
+    private bool isNew = false;
+    private bool isLoading = false;
+    private bool isSaving = false;
+    private string? errorMessage;
+    private string? successMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadVikings();
+    }
+
+    private async Task LoadVikings()
+    {
+        isLoading = true;
+        vikings = await VikingService.GetAllAsync();
+        
+        var error = VikingService.GetLastError();
+        if (!string.IsNullOrEmpty(error))
+        {
+            errorMessage = error;
+        }
+        
+        isLoading = false;
+    }
+
+    private async Task SaveViking()
+    {
+        isSaving = true;
+        ClearMessages();
+
+        Viking? result = null;
+        
+        if (isNew)
+        {   
+            Console.WriteLine("Creating New Viking");
+            result = await VikingService.CreateAsync(currentViking);
+        }
+        else
+        {
+            Console.WriteLine("Updating Viking with ID: " + currentViking.Id);
+            result = await VikingService.UpdateAsync(currentViking.Id, currentViking);
+        }
+
+        var error = VikingService.GetLastError();
+        if (!string.IsNullOrEmpty(error))
+        {
+            errorMessage = error;
+        }
+        else if (result != null)
+        {
+            successMessage = isNew 
+                ? $"Vikingo {result.Nombre} creado correctamente." 
+                : $"Vikingo {result.Nombre} actualizado correctamente.";
+            
+            if (result.Aprobado)
+            {
+                successMessage += $" ¡Listo para el banquete en Valhalla! Categoría: {result.Categoria}";
+            }
+
+            await LoadVikings();
+            ResetForm();
+        }
+
+        isSaving = false;
+    }
+
+    private void EditViking(Viking viking)
+    {
+        isNew = false;
+        currentViking = new Viking
+        {
+            Id = viking.Id,
+            Nombre = viking.Nombre,
+            NumeroBatallasGanadas = viking.NumeroBatallasGanadas,
+            AniosServicio = viking.AniosServicio,
+            SacrificiosADioses = viking.SacrificiosADioses,
+            HazañaEspecial = viking.HazañaEspecial,
+            ArmaFavorita = viking.ArmaFavorita,
+            NivelHonor = viking.NivelHonor,
+            CausaMuerteGloriosa = viking.CausaMuerteGloriosa,
+            CategoriaDios = viking.CategoriaDios
+        };
+        ClearMessages();
+    }
+
+    private void CreateNew()
+    {
+        isNew = true;
+        currentViking = new Viking();
+        ClearMessages();
+    }
+
+    private async Task DeleteViking(int id)
+    {
+        if (!await JSRuntime.InvokeAsync<bool>("confirm", "¿Estás seguro de eliminar este vikingo?"))
+            return;
+
+        ClearMessages();
+        var success = await VikingService.DeleteAsync(id);
+        
+        var error = VikingService.GetLastError();
+        if (!string.IsNullOrEmpty(error))
+        {
+            errorMessage = error;
+        }
+        else if (success)
+        {
+            successMessage = "Vikingo eliminado correctamente.";
+            await LoadVikings();
+        }
+    }
+
+    private void CancelEdit()
+    {
+        ResetForm();
+        ClearMessages();
+    }
+
+    private void ResetForm()
+    {
+        isNew = false;
+        currentViking = new Viking();
+    }
+
+    private void ClearMessages()
+    {
+        errorMessage = null;
+        successMessage = null;
+    }
+
+    private void ClearError() => errorMessage = null;
+    private void ClearSuccess() => successMessage = null;
+}
+
+@inject IJSRuntime JSRuntime

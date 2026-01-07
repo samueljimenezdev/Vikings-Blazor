@@ -1,0 +1,98 @@
+@using VikingsValhalla.Client.Models
+
+<h3>@(IsNew ? "Crear Nuevo Vikingo" : "Editar Vikingo")</h3>
+
+<EditForm Model="CurrentViking" OnValidSubmit="HandleSave">
+    <DataAnnotationsValidator />
+
+    <div class="mb-3">
+        <label class="form-label">Nombre:</label>
+        <InputText class="form-control" @bind-Value="CurrentViking.Nombre" />
+        <ValidationMessage For="() => CurrentViking.Nombre" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Número de Batallas Ganadas:</label>
+        <InputNumber class="form-control" @bind-Value="CurrentViking.NumeroBatallasGanadas" />
+        <ValidationMessage For="() => CurrentViking.NumeroBatallasGanadas" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Años de Servicio:</label>
+        <InputNumber class="form-control" @bind-Value="CurrentViking.AniosServicio" />
+        <ValidationMessage For="() => CurrentViking.AniosServicio" />
+    </div>
+
+    <div class="mb-3 form-check">
+        <InputCheckbox class="form-check-input" @bind-Value="CurrentViking.SacrificiosADioses" />
+        <label class="form-check-label">¿Sacrificios a los Dioses?</label>
+    </div>
+
+    <div class="mb-3 form-check">
+        <InputCheckbox class="form-check-input" @bind-Value="CurrentViking.HazañaEspecial" />
+        <label class="form-check-label">¿Hazaña Especial?</label>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Arma Favorita:</label>
+        <InputText class="form-control" @bind-Value="CurrentViking.ArmaFavorita" />
+        <ValidationMessage For="() => CurrentViking.ArmaFavorita" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Nivel de Honor:</label>
+        <InputSelect class="form-select" @bind-Value="CurrentViking.NivelHonor">
+            <option value="@NivelHonor.Bajo">Bajo</option>
+            <option value="@NivelHonor.Medio">Medio</option>
+            <option value="@NivelHonor.Alto">Alto</option>
+        </InputSelect>
+        <ValidationMessage For="() => CurrentViking.NivelHonor" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Categoría de Dios:</label>
+        <InputSelect class="form-select" @bind-Value="CurrentViking.CategoriaDios">
+            <option value="@CategoriaDios.GuerrerosDeThor">⚡ Guerreros de Thor (Fuerza)</option>
+            <option value="@CategoriaDios.GuerrerosDeFreyja">💕 Guerreros de Freyja (Tácticas)</option>
+            <option value="@CategoriaDios.GuerrerosDeOdin">🧙 Guerreros de Odín (Sabiduría)</option>
+        </InputSelect>
+        <ValidationMessage For="() => CurrentViking.CategoriaDios" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Causa de Muerte Gloriosa:</label>
+        <InputText class="form-control" @bind-Value="CurrentViking.CausaMuerteGloriosa" />
+        <ValidationMessage For="() => CurrentViking.CausaMuerteGloriosa" />
+    </div>
+
+    <div class="d-grid gap-2">
+        <button type="submit" class="btn btn-primary" disabled="@IsSaving">
+            @if (IsSaving)
+            {
+                <span class="spinner-border spinner-border-sm" role="status"></span>
+                @:Guardando...
+            }
+            else
+            {
+                @(IsNew ? "Crear" : "Actualizar")
+            }
+        </button>
+
+        <button type="button" class="btn btn-secondary" @onclick="OnCancel">
+            Cancelar
+        </button>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter] public Viking CurrentViking { get; set; } = new();
+    [Parameter] public bool IsNew { get; set; }
+    [Parameter] public bool IsSaving { get; set; }
+    [Parameter] public EventCallback OnSave { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private async Task HandleSave()
+    {
+        await OnSave.InvokeAsync();
+    }
+}

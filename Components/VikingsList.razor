@@ -1,0 +1,82 @@
+@using VikingsValhalla.Client.Models
+
+@if (isLoading)
+{
+    <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Cargando...</span>
+    </div>
+}
+else if (Vikings.Count == 0)
+{
+    <p class="text-muted">No hay vikingos registrados. ¡Crea el primero!</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped table-hover">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Batallas</th>
+                    <th>Arma</th>
+                    <th>Categoría</th>
+                    <th>Puntaje</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var viking in Vikings)
+                {
+                    <tr>
+                        <td>@viking.Nombre</td>
+                        <td>@viking.NumeroBatallasGanadas</td>
+                        <td>@viking.ArmaFavorita</td>
+                        <td>
+                            <span class="badge bg-info">@viking.Categoria</span>
+                            <br />
+                            <small class="text-muted">@GetCategoriaDiosText(viking.CategoriaDios)</small>
+                        </td>
+                        <td>@viking.PuntajeTotal</td>
+                        <td>
+                            @if (viking.Aprobado)
+                            {
+                                <span class="badge bg-success">✓ Aprobado</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger">✗ Pendiente</span>
+                            }
+                        </td>
+                        <td>
+                            <button class="btn btn-sm btn-primary" @onclick="() => OnEdit.InvokeAsync(viking)">
+                                Editar
+                            </button>
+                            <button class="btn btn-sm btn-danger" @onclick="() => OnDelete.InvokeAsync(viking.Id)">
+                                Eliminar
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    [Parameter] public List<Viking> Vikings { get; set; } = new();
+    [Parameter] public bool isLoading { get; set; }
+    [Parameter] public EventCallback<Viking> OnEdit { get; set; }
+    [Parameter] public EventCallback<int> OnDelete { get; set; }
+
+    private string GetCategoriaDiosText(CategoriaDios categoria)
+    {
+        return categoria switch
+        {
+            CategoriaDios.GuerrerosDeThor => "⚡ Guerreros de Thor",
+            CategoriaDios.GuerrerosDeFreyja => "💕 Guerreros de Freyja",
+            CategoriaDios.GuerrerosDeOdin => "🧙 Guerreros de Odín",
+            _ => ""
+        };
+    }
+}
